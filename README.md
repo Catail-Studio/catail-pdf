@@ -3,7 +3,7 @@
 PDF'leri bilgisayarında düzenlemek için küçük bir Windows aracı: sayfaları diz, birleştir, döndür; üstüne yaz, çiz,
 vurgula ve imzala. Dosyaların hiçbir yere yüklenmez; uygulama internete hiç bağlanmaz.
 
-- Ücretsiz ve açık kaynak (MIT). Hesap yok, telemetri yok, reklam yok.
+- Ücretsiz ve açık kaynak (MIT). Hesap yok, reklam yok.
 - Catail'in kedi temaları ve pati imleçleri; istersen Catail-SS'in kedisini ve dilini kendiliğinden kullanır.
 
 ## Ne yapar
