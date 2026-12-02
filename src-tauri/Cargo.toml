@@ -1,0 +1,32 @@
+[package]
+name = "catail-pdf"
+version = "0.1.0"
+description = "Edit PDFs on your own computer"
+authors = ["Umut Uğraşan"]
+license = "MIT"
+edition = "2021"
+publish = false
+
+[lib]
+name = "catail_pdf_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
+panic = "unwind"

@@ -1,0 +1,110 @@
+{
+  "app": {
+    "theme": "Theme",
+    "language": "Language",
+    "follow": "Use Catail-SS's cat and language",
+    "working": "Working…"
+  },
+  "cats": {
+    "orange": "Orange",
+    "gray": "Gray",
+    "white": "White",
+    "calico": "Calico",
+    "black": "Black",
+    "plain": "Plain"
+  },
+  "file": {
+    "open": "Open",
+    "add": "Add",
+    "addHint": "Add another PDF or picture at the end",
+    "save": "Save"
+  },
+  "tools": {
+    "label": "Tools",
+    "select": "Select and move",
+    "text": "Text",
+    "pen": "Pen",
+    "highlight": "Highlight",
+    "rect": "Box",
+    "whiteout": "White box",
+    "signature": "Signature",
+    "image": "Picture",
+    "pictureHint": "Click somewhere on a page to place it.",
+    "selectHint": "Click something to move it; drag its corner to resize, Delete removes it.",
+    "whiteoutHint": "Drag to cover an area with white. The text underneath stays in the file."
+  },
+  "options": {
+    "color": "Color",
+    "width": "Width",
+    "size": "Size"
+  },
+  "edit": {
+    "undo": "Undo (Ctrl+Z)",
+    "redo": "Redo (Ctrl+Y)"
+  },
+  "view": {
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Fit width"
+  },
+  "pages": {
+    "count": "{count} pages",
+    "of": "Page {n} / {count}",
+    "page": "Page {n}",
+    "selected": "{count} selected",
+    "blank": "Add a blank page",
+    "blankName": "Blank page",
+    "untitled": "New document",
+    "rotateLeft": "Rotate left",
+    "rotateRight": "Rotate right",
+    "duplicate": "Duplicate",
+    "extract": "Save selected as a new file",
+    "delete": "Delete"
+  },
+  "empty": {
+    "title": "Open a PDF or drop it here",
+    "body": "Arrange, merge and rotate pages; write, draw and sign on them.",
+    "blank": "Start with a blank page",
+    "private": "Your files never leave your computer."
+  },
+  "open": {
+    "added": "{count} pages added.",
+    "dropToAdd": "Drop to add at the end"
+  },
+  "save": {
+    "suffix": "edited",
+    "pagesSuffix": "selected pages",
+    "done": "{name} saved.",
+    "pagesDone": "Selected pages saved as {name}.",
+    "reveal": "Show in folder",
+    "toCatail": "Add to Catail-SS queue",
+    "sent": "Added to the Catail-SS queue."
+  },
+  "signature": {
+    "title": "Draw your signature",
+    "hint": "Draw it once with the mouse or a pen, then place it on any page.",
+    "clear": "Clear",
+    "use": "Use"
+  },
+  "action": {
+    "cancel": "Cancel"
+  },
+  "confirm": {
+    "replaceTitle": "You have unsaved changes",
+    "replaceBody": "Opening a new file discards the changes to this document.",
+    "replaceAction": "Open anyway",
+    "closeTitle": "Close without saving?",
+    "closeBody": "The changes to this document haven't been saved yet.",
+    "closeAction": "Close without saving"
+  },
+  "error": {
+    "PASSWORD": "This PDF has a password; Catail PDF can't open protected files.",
+    "BROKEN": "The file couldn't be read; it's damaged or not a PDF.",
+    "UNSUPPORTED": "Only PDF, PNG and JPG files can be opened.",
+    "ENCRYPTED": "This PDF is protected against editing; changes can't be saved.",
+    "EMPTY": "There are no pages to save.",
+    "WRITE": "The file couldn't be saved. It may be open in another program.",
+    "CATAIL_MISSING": "Catail-SS wasn't found on this computer.",
+    "UNKNOWN": "Something went wrong."
+  }
+}

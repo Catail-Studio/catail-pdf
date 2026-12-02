@@ -1,0 +1,110 @@
+{
+  "app": {
+    "theme": "Tema",
+    "language": "Dil",
+    "follow": "Catail-SS'in kedisini ve dilini kullan",
+    "working": "Çalışıyor…"
+  },
+  "cats": {
+    "orange": "Turuncu",
+    "gray": "Gri",
+    "white": "Beyaz",
+    "calico": "Üç renkli",
+    "black": "Siyah",
+    "plain": "Sade"
+  },
+  "file": {
+    "open": "Aç",
+    "add": "Ekle",
+    "addHint": "Sona başka PDF ya da resim ekle",
+    "save": "Kaydet"
+  },
+  "tools": {
+    "label": "Araçlar",
+    "select": "Seç ve taşı",
+    "text": "Yazı",
+    "pen": "Kalem",
+    "highlight": "Vurgula",
+    "rect": "Kutu",
+    "whiteout": "Beyaz kutu",
+    "signature": "İmza",
+    "image": "Resim",
+    "pictureHint": "Yerleştirmek için sayfada bir yere tıkla.",
+    "selectHint": "Bir şeye tıklayıp taşı; köşesinden büyüt, Delete ile sil.",
+    "whiteoutHint": "Sürükleyerek bir alanı beyazla kapat. Alttaki yazı dosyada kalır."
+  },
+  "options": {
+    "color": "Renk",
+    "width": "Kalınlık",
+    "size": "Boyut"
+  },
+  "edit": {
+    "undo": "Geri al (Ctrl+Z)",
+    "redo": "Yinele (Ctrl+Y)"
+  },
+  "view": {
+    "zoomIn": "Yakınlaştır",
+    "zoomOut": "Uzaklaştır",
+    "fit": "Genişliğe sığdır"
+  },
+  "pages": {
+    "count": "{count} sayfa",
+    "of": "Sayfa {n} / {count}",
+    "page": "Sayfa {n}",
+    "selected": "{count} seçili",
+    "blank": "Boş sayfa ekle",
+    "blankName": "Boş sayfa",
+    "untitled": "Yeni belge",
+    "rotateLeft": "Sola döndür",
+    "rotateRight": "Sağa döndür",
+    "duplicate": "Çoğalt",
+    "extract": "Seçilenleri ayrı kaydet",
+    "delete": "Sil"
+  },
+  "empty": {
+    "title": "Bir PDF aç ya da buraya bırak",
+    "body": "Sayfaları diz, birleştir, döndür; üstüne yaz, çiz ve imzala.",
+    "blank": "Boş sayfayla başla",
+    "private": "Dosyaların bilgisayarından çıkmaz."
+  },
+  "open": {
+    "added": "{count} sayfa eklendi.",
+    "dropToAdd": "Bırak, sona eklensin"
+  },
+  "save": {
+    "suffix": "düzenlendi",
+    "pagesSuffix": "seçilen sayfalar",
+    "done": "{name} kaydedildi.",
+    "pagesDone": "Seçilen sayfalar {name} olarak kaydedildi.",
+    "reveal": "Klasörde göster",
+    "toCatail": "Catail-SS kuyruğuna ekle",
+    "sent": "Catail-SS kuyruğuna eklendi."
+  },
+  "signature": {
+    "title": "İmzanı çiz",
+    "hint": "Fareyle ya da kalemle bir kez çiz; sonra istediğin sayfaya yerleştir.",
+    "clear": "Temizle",
+    "use": "Kullan"
+  },
+  "action": {
+    "cancel": "Vazgeç"
+  },
+  "confirm": {
+    "replaceTitle": "Kaydedilmemiş değişiklikler var",
+    "replaceBody": "Yeni dosyayı açarsan bu belgedeki değişiklikler kaybolur.",
+    "replaceAction": "Yine de aç",
+    "closeTitle": "Kaydetmeden kapatılsın mı?",
+    "closeBody": "Bu belgedeki değişiklikler henüz kaydedilmedi.",
+    "closeAction": "Kaydetmeden kapat"
+  },
+  "error": {
+    "PASSWORD": "Bu PDF parolalı; Catail PDF parolalı dosyaları açamıyor.",
+    "BROKEN": "Dosya okunamadı; bozuk ya da PDF değil.",
+    "UNSUPPORTED": "Yalnızca PDF, PNG ve JPG dosyaları açılabilir.",
+    "ENCRYPTED": "Bu PDF düzenlemeye karşı korumalı; değişiklikler kaydedilemiyor.",
+    "EMPTY": "Kaydedilecek sayfa yok.",
+    "WRITE": "Dosya kaydedilemedi. Başka bir programda açık olabilir.",
+    "CATAIL_MISSING": "Catail-SS bu bilgisayarda bulunamadı.",
+    "UNKNOWN": "Bir şeyler ters gitti."
+  }
+}
