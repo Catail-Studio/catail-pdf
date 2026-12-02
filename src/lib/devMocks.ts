@@ -1,6 +1,9 @@
 // Development only: lets the window open in a plain browser (`npm run dev`) for UI work. Opening
 // a file hands over a sample PDF made here with pdf-lib (or a sample picture), saving keeps the
 // bytes in `window.__lastSave`; nothing here ships. `?open` starts with the sample already open.
+// A torn-off tab comes straight back to this window as a new tab, which tries the whole trip
+// (packing, unpacking, taking the files over) without a second window.
+import { emit } from "@tauri-apps/api/event";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { PDFDocument, StandardFonts, degrees, rgb } from "pdf-lib";
 
@@ -60,6 +63,7 @@ declare global {
 export function installBrowserMocks() {
   mockWindows("main");
   let savePath = "";
+  const inbox: Uint8Array[] = [];
   mockIPC(
     async (cmd, args) => {
       const a = (args ?? {}) as Record<string, unknown>;
@@ -92,6 +96,18 @@ export function installBrowserMocks() {
           return { cat: null, language: null };
         case "catail_installed":
           return true;
+        case "tear_off": {
+          inbox.push(args instanceof Uint8Array ? args : new Uint8Array());
+          setTimeout(() => void emit("pdf://receive"), 300);
+          return "joined";
+        }
+        case "take_transfer": {
+          const next = inbox.shift() ?? new Uint8Array();
+          return next.buffer.slice(next.byteOffset, next.byteOffset + next.byteLength);
+        }
+        case "open_website":
+          console.info("[mock] open_website", a.english);
+          return null;
         default:
           return null;
       }

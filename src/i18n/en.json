@@ -5,6 +5,13 @@
     "follow": "Use Catail-SS's cat and language",
     "working": "Working…"
   },
+  "menu": {
+    "file": "File",
+    "edit": "Edit",
+    "view": "View",
+    "tools": "Tools",
+    "help": "Help"
+  },
   "cats": {
     "orange": "Orange",
     "gray": "Gray",
@@ -17,7 +24,28 @@
     "open": "Open",
     "add": "Add",
     "addHint": "Add another PDF or picture at the end",
-    "save": "Save"
+    "save": "Save",
+    "openHint": "Open in a new tab",
+    "openMenu": "Open…",
+    "addMenu": "Add to the end…",
+    "blank": "New blank document",
+    "recent": "Recent files",
+    "recentNone": "None yet",
+    "recentClear": "Clear the list",
+    "saveAs": "Save as",
+    "saveAsMenu": "Save as…",
+    "extractMenu": "Save selected pages separately…",
+    "print": "Print",
+    "printMenu": "Print…",
+    "closeTab": "Close tab",
+    "closeWindow": "Close window"
+  },
+  "tabs": {
+    "unsaved": "Unsaved changes",
+    "close": "Close tab",
+    "new": "Open in a new tab",
+    "tearHint": "Let go to open it in its own window",
+    "next": "Next / previous tab"
   },
   "tools": {
     "label": "Tools",
@@ -26,7 +54,6 @@
     "editText": "Edit text",
     "pen": "Pen",
     "highlight": "Highlight",
-    "rect": "Box",
     "whiteout": "White box",
     "signature": "Signature",
     "image": "Picture",
@@ -34,25 +61,56 @@
     "selectHint": "Click something to move it; drag its corner to resize, Delete removes it. You can select and copy the page's text.",
     "whiteoutHint": "Drag to cover an area with white. The text underneath stays in the file.",
     "editTextHint": "Click text on the page to change it; select some and press Delete to remove it. The old text is taken out of the file where possible, otherwise covered.",
-    "editedHint": "Edited text. Delete brings back the original; double-click to edit it again."
+    "editedHint": "Edited text. Delete brings back the original; double-click to edit it again.",
+    "shapes": "Shapes",
+    "backToSelect": "Back to Select and move",
+    "signatureMenu": "Signature…",
+    "imageMenu": "Picture…"
+  },
+  "shapes": {
+    "rect": "Rectangle",
+    "square": "Square",
+    "roundRect": "Rounded rectangle",
+    "ellipse": "Ellipse",
+    "circle": "Circle",
+    "triangle": "Triangle",
+    "star": "Star",
+    "line": "Line",
+    "arrow": "Arrow",
+    "hint": "Drag to draw. Hold Shift to keep the proportions; lines snap to 45 degrees."
   },
   "options": {
     "color": "Color",
     "width": "Width",
-    "size": "Size"
+    "size": "Size",
+    "stroke": "Line",
+    "fill": "Fill",
+    "noFill": "No fill"
   },
   "edit": {
     "undo": "Undo (Ctrl+Z)",
-    "redo": "Redo (Ctrl+Y)"
+    "redo": "Redo (Ctrl+Y)",
+    "undoPlain": "Undo",
+    "redoPlain": "Redo",
+    "delete": "Delete",
+    "selectAll": "Select all pages",
+    "find": "Find",
+    "findMenu": "Find…",
+    "findNext": "Find next / previous"
   },
   "view": {
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
-    "fit": "Fit width"
+    "fit": "Fit width",
+    "actualSize": "Actual size",
+    "fitPage": "Fit page",
+    "goTo": "Go to page",
+    "goToMenu": "Go to page…",
+    "sidebar": "Page list",
+    "zoom": "Zoom"
   },
   "pages": {
     "count": "{count} pages",
-    "of": "Page {n} / {count}",
     "page": "Page {n}",
     "selected": "{count} selected",
     "blank": "Add a blank page",
@@ -62,7 +120,8 @@
     "rotateRight": "Rotate right",
     "duplicate": "Duplicate",
     "extract": "Save selected as a new file",
-    "delete": "Delete"
+    "delete": "Delete",
+    "pageLabel": "Page"
   },
   "empty": {
     "title": "Open a PDF or drop it here",
@@ -91,15 +150,14 @@
     "use": "Use"
   },
   "action": {
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "close": "Close"
   },
   "confirm": {
-    "replaceTitle": "You have unsaved changes",
-    "replaceBody": "Opening a new file discards the changes to this document.",
-    "replaceAction": "Open anyway",
     "closeTitle": "Close without saving?",
-    "closeBody": "The changes to this document haven't been saved yet.",
-    "closeAction": "Close without saving"
+    "closeAction": "Close without saving",
+    "closeTabBody": "The changes in \"{name}\" are not saved yet.",
+    "closeManyBody": "The changes in {count} documents are not saved yet."
   },
   "error": {
     "PASSWORD": "This PDF has a password; Catail PDF can't open protected files.",
@@ -109,6 +167,23 @@
     "EMPTY": "There are no pages to save.",
     "WRITE": "The file couldn't be saved. It may be open in another program.",
     "CATAIL_MISSING": "Catail-SS wasn't found on this computer.",
-    "UNKNOWN": "Something went wrong."
+    "UNKNOWN": "Something went wrong.",
+    "PRINT": "Could not print."
+  },
+  "help": {
+    "shortcuts": "Keyboard shortcuts",
+    "shortcutsMenu": "Keyboard shortcuts",
+    "about": "About Catail PDF",
+    "aboutMenu": "About Catail PDF",
+    "aboutBody": "Edits PDFs on this computer: arrange, merge and turn pages; write, draw, add shapes and sign on them. One of Catail Studio's apps.",
+    "website": "Website"
+  },
+  "search": {
+    "placeholder": "Search the pages",
+    "looking": "Searching…",
+    "none": "Not found",
+    "of": "{n} of {count}",
+    "prev": "Previous (Shift+Enter)",
+    "next": "Next (Enter)"
   }
 }

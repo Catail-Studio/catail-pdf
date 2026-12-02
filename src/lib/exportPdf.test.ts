@@ -82,7 +82,7 @@ describe("exportPdf", () => {
       marks: {
         a: [
           { id: "1", type: "ink", points: [[10, 10], [50, 60]], width: 3, color: "#ff0000" },
-          { id: "2", type: "rect", x: 5, y: 5, w: 40, h: 20, width: 2, color: "#0000ff" },
+          { id: "2", type: "shape", shape: "rect", x: 5, y: 5, w: 40, h: 20, width: 2, color: "#0000ff", fill: null },
           { id: "3", type: "highlight", x: 5, y: 50, w: 80, h: 12, color: "#ffe14d" },
           { id: "4", type: "whiteout", x: 100, y: 100, w: 50, h: 20 },
           { id: "5", type: "text", x: 20, y: 200, text: "Hello\nworld", size: 14, color: "#222222" },
@@ -176,6 +176,36 @@ describe("exportPdf", () => {
     const content = pageContent((await PDFDocument.load(out)).getPage(0));
     expect(content).toContain("(Hello world) Tj");
     expect(content).toMatch(/1 0 0 1 99 292 cm\s[^]*?50 26 l\s[^]*?\nf\n/);
+  });
+
+  it("draws shapes as real vectors: stroked, filled when asked, arrows with a filled head", async () => {
+    const { sources, sourceBytes } = await lettered();
+    const doc: Doc = {
+      pages: [{ key: "a", source: "s", index: 0, rotation: 0 }],
+      marks: {
+        a: [
+          { id: "1", type: "shape", shape: "ellipse", x: 10, y: 20, w: 100, h: 50, width: 2, color: "#ff0000", fill: "#00ff00" },
+          { id: "2", type: "shape", shape: "rect", x: 200, y: 20, w: 40, h: 40, width: 4, color: "#0000ff", fill: null },
+          { id: "3", type: "shape", shape: "arrow", x: 50, y: 300, w: 100, h: 0, width: 2, color: "#000000", fill: null },
+        ],
+      },
+    };
+    const out = await exportPdf({ doc, sources, sourceBytes, images: {}, font: null });
+    const content = pageContent((await PDFDocument.load(out)).getPage(0));
+    // Drawn from the crop box's top-left corner with y flipped, so the path keeps page space.
+    expect(content).toContain("1 0 0 -1 0 0 cm");
+    expect(content).toContain("0 400 cm");
+    // The ellipse: four curves, filled green and stroked red.
+    const ellipse = content.slice(content.indexOf("60 21 m"));
+    expect(ellipse.match(/ c\s/g)?.length).toBeGreaterThanOrEqual(4);
+    expect(content).toMatch(/0 1 0 rg[\s\S]*1 0 0 RG[\s\S]*\sB\s/);
+    // The box: inside its edge by half its width, only stroked, mitred.
+    expect(content).toContain("202 22 m");
+    expect(content).toContain("0 j");
+    // The arrow: a round line and a filled head ending at the tip.
+    expect(content).toContain("1 j");
+    expect(content).toContain("150 300 m");
+    expect(content).toMatch(/\sf\s/);
   });
 
   it("reads colors", () => {

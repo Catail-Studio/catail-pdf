@@ -5,12 +5,22 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { clampPoint, rectFrom, shownRect, svgTransform, thin, toPage, toShown, TEXT_LINE } from "../lib/geometry";
 import { drawPage, picture, textRuns } from "../lib/files";
 import { newId, shownSize, turn, type Action, type Mark, type Page, type Rotation, type Source, type TextEditMark } from "../lib/model";
+import { bigEnough, resizedShape, shapeFrom, shapeHandle, type ShapeKind } from "../lib/shapes";
 import { CSS_ASCENT, CSS_FAMILY, editable, pickColors, runPart, type Rect, type Run } from "../lib/textRuns";
 import { MarkLayer, MarkShape, markBounds } from "./MarkLayer";
 import { TextLayer, measureText, selectedParts } from "./TextLayer";
 
-export type Tool = "select" | "text" | "editText" | "pen" | "highlight" | "rect" | "whiteout" | "picture";
-export type ToolOptions = { color: string; highlight: string; width: number; textSize: number; picture: string | null };
+export type Tool = "select" | "text" | "editText" | "pen" | "highlight" | "shape" | "whiteout" | "picture";
+export type ToolOptions = {
+  color: string;
+  highlight: string;
+  width: number;
+  textSize: number;
+  picture: string | null;
+  shape: ShapeKind;
+  /** The inside of closed shapes; null leaves them open. */
+  fill: string | null;
+};
 type TextMark = Extract<Mark, { type: "text" }>;
 export type Editing = { page: string; mark: TextMark | TextEditMark; isNew: boolean };
 
@@ -24,6 +34,8 @@ type Props = {
   options: ToolOptions;
   selected: string | null;
   editing: Editing | null;
+  /** Places found by Ctrl+F on this page, in page space; `current` is the one shown. */
+  hits?: { rect: Rect; current: boolean }[];
   dispatch: (action: Action) => void;
   onSelect: (id: string | null) => void;
   onEdit: (editing: Editing | null) => void;
@@ -32,7 +44,7 @@ type Props = {
 
 type Draft =
   | { kind: "ink"; points: [number, number][] }
-  | { kind: "box"; a: [number, number]; b: [number, number] }
+  | { kind: "box"; a: [number, number]; b: [number, number]; even: boolean }
   | { kind: "move"; start: [number, number]; original: Mark; current: Mark }
   | { kind: "resize"; start: [number, number]; original: Mark; current: Mark };
 
@@ -45,8 +57,9 @@ function moved(mark: Mark, dx: number, dy: number): Mark {
   return { ...mark, x: mark.x + dx, y: mark.y + dy };
 }
 
-function resized(mark: Mark, dx: number, dy: number): Mark {
+function resized(mark: Mark, dx: number, dy: number, even: boolean): Mark {
   if (mark.type === "ink" || mark.type === "text" || mark.type === "textEdit") return mark;
+  if (mark.type === "shape") return resizedShape(mark, dx, dy, even);
   if (mark.type === "image") {
     // Pictures keep their shape.
     const ratio = mark.h / Math.max(1, mark.w);
@@ -60,7 +73,7 @@ const resizable = (mark: Mark) => mark.type !== "ink" && mark.type !== "text" &&
 const typing = (target: EventTarget | null) => Boolean((target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]"));
 
 export function PageView(props: Props) {
-  const { page, source, number, marks, scale, tool, options, selected, editing, dispatch, onSelect, onEdit, onPicturePlaced } = props;
+  const { page, source, number, marks, scale, tool, options, selected, editing, hits, dispatch, onSelect, onEdit, onPicturePlaced } = props;
   const box = source.boxes[page.index] ?? source.boxes[0];
   const total = turn(box.rotate + page.rotation);
   const size = { width: box.width, height: box.height };
@@ -248,17 +261,17 @@ export function PageView(props: Props) {
 
     e.currentTarget.setPointerCapture(e.pointerId);
     if (tool === "pen") setDraft({ kind: "ink", points: [p] });
-    else setDraft({ kind: "box", a: p, b: p });
+    else setDraft({ kind: "box", a: p, b: p, even: e.shiftKey });
   };
 
   const onPointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
     if (!draft) return;
     const p = point(e);
     if (draft.kind === "ink") setDraft({ kind: "ink", points: [...draft.points, p] });
-    else if (draft.kind === "box") setDraft({ ...draft, b: p });
+    else if (draft.kind === "box") setDraft({ ...draft, b: p, even: e.shiftKey });
     else if (draft.kind === "move")
       setDraft({ ...draft, current: moved(draft.original, p[0] - draft.start[0], p[1] - draft.start[1]) });
-    else setDraft({ ...draft, current: resized(draft.original, p[0] - draft.start[0], p[1] - draft.start[1]) });
+    else setDraft({ ...draft, current: resized(draft.original, p[0] - draft.start[0], p[1] - draft.start[1], e.shiftKey) });
   };
 
   const onPointerUp = () => {
@@ -271,19 +284,19 @@ export function PageView(props: Props) {
       return;
     }
     if (d.kind === "box") {
-      const r = rectFrom(d.a, d.b);
-      if (r.w < 3 || r.h < 3) return;
-      const id = newId("m");
-      const mark: Mark =
-        tool === "highlight"
-          ? { id, type: "highlight", ...r, color: options.highlight }
-          : tool === "whiteout"
-            ? { id, type: "whiteout", ...r }
-            : { id, type: "rect", ...r, width: options.width, color: options.color };
+      const mark = boxMark(newId("m"), d);
+      if (mark.type === "shape" ? !bigEnough({ kind: mark.shape, w: mark.w, h: mark.h }) : mark.w < 3 || mark.h < 3) return;
       dispatch({ type: "addMark", page: page.key, mark });
       return;
     }
     if (d.current !== d.original) dispatch({ type: "updateMark", page: page.key, mark: d.current });
+  };
+
+  /** What a drag with a box tool makes. */
+  const boxMark = (id: string, d: Extract<Draft, { kind: "box" }>): Extract<Mark, { type: "shape" | "highlight" | "whiteout" }> => {
+    if (tool === "shape") return { id, type: "shape", shape: options.shape, ...shapeFrom(options.shape, d.a, d.b, d.even), width: options.width, color: options.color, fill: options.fill };
+    const r = rectFrom(d.a, d.b);
+    return tool === "highlight" ? { id, type: "highlight", ...r, color: options.highlight } : { id, type: "whiteout", ...r };
   };
 
   const onDoubleClick = (e: React.MouseEvent) => {
@@ -337,6 +350,9 @@ export function PageView(props: Props) {
         onDoubleClick={onDoubleClick}
       >
         <g transform={`scale(${scale}) ${svgTransform(size, total)}`}>
+          {hits?.map((hit, i) => (
+            <rect key={i} className={`search-hit${hit.current ? " is-current" : ""}`} x={hit.rect.x} y={hit.rect.y} width={hit.rect.w} height={hit.rect.h} />
+          ))}
           <MarkLayer marks={shownMarks} selected={selected} editing={myEdit?.mark.id ?? null} />
           {myEdit?.mark.type === "textEdit" && (
             <rect
@@ -351,21 +367,11 @@ export function PageView(props: Props) {
           {draft?.kind === "ink" && (
             <MarkShape mark={{ id: "draft", type: "ink", points: draft.points, width: options.width, color: options.color }} />
           )}
-          {draft?.kind === "box" &&
-            (() => {
-              const r = rectFrom(draft.a, draft.b);
-              const mark: Mark =
-                tool === "highlight"
-                  ? { id: "draft", type: "highlight", ...r, color: options.highlight }
-                  : tool === "whiteout"
-                    ? { id: "draft", type: "whiteout", ...r }
-                    : { id: "draft", type: "rect", ...r, width: options.width, color: options.color };
-              return (
-                <g className={tool === "whiteout" ? "draft draft--whiteout" : "draft"}>
-                  <MarkShape mark={mark} />
-                </g>
-              );
-            })()}
+          {draft?.kind === "box" && (
+            <g className={tool === "whiteout" ? "draft draft--whiteout" : "draft"}>
+              <MarkShape mark={boxMark("draft", draft)} />
+            </g>
+          )}
           {bounds && tool === "select" && (
             <g className="selection">
               <rect
@@ -376,9 +382,10 @@ export function PageView(props: Props) {
                 strokeWidth={1.5 / scale}
                 strokeDasharray={`${5 / scale} ${4 / scale}`}
               />
-              {selectedMark && resizable(selectedMark) && (
-                <circle data-handle cx={bounds.x + bounds.w} cy={bounds.y + bounds.h} r={6 / scale} strokeWidth={2 / scale} />
-              )}
+              {selectedMark && resizable(selectedMark) && (() => {
+                const [hx, hy] = selectedMark.type === "shape" ? shapeHandle(selectedMark) : [bounds.x + bounds.w, bounds.y + bounds.h];
+                return <circle data-handle cx={hx} cy={hy} r={6 / scale} strokeWidth={2 / scale} />;
+              })()}
             </g>
           )}
         </g>

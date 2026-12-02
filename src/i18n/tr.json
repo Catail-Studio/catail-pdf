@@ -5,6 +5,13 @@
     "follow": "Catail-SS'in kedisini ve dilini kullan",
     "working": "Çalışıyor…"
   },
+  "menu": {
+    "file": "Dosya",
+    "edit": "Düzen",
+    "view": "Görünüm",
+    "tools": "Araçlar",
+    "help": "Yardım"
+  },
   "cats": {
     "orange": "Turuncu",
     "gray": "Gri",
@@ -17,7 +24,28 @@
     "open": "Aç",
     "add": "Ekle",
     "addHint": "Sona başka PDF ya da resim ekle",
-    "save": "Kaydet"
+    "save": "Kaydet",
+    "openHint": "Yeni sekmede aç",
+    "openMenu": "Aç…",
+    "addMenu": "Sona ekle…",
+    "blank": "Yeni boş belge",
+    "recent": "Son açılanlar",
+    "recentNone": "Henüz yok",
+    "recentClear": "Listeyi temizle",
+    "saveAs": "Farklı kaydet",
+    "saveAsMenu": "Farklı kaydet…",
+    "extractMenu": "Seçili sayfaları ayrı kaydet…",
+    "print": "Yazdır",
+    "printMenu": "Yazdır…",
+    "closeTab": "Sekmeyi kapat",
+    "closeWindow": "Pencereyi kapat"
+  },
+  "tabs": {
+    "unsaved": "Kaydedilmemiş değişiklikler var",
+    "close": "Sekmeyi kapat",
+    "new": "Yeni sekmede aç",
+    "tearHint": "Bırak, kendi penceresinde açılsın",
+    "next": "Sonraki / önceki sekme"
   },
   "tools": {
     "label": "Araçlar",
@@ -26,7 +54,6 @@
     "editText": "Yazıyı düzenle",
     "pen": "Kalem",
     "highlight": "Vurgula",
-    "rect": "Kutu",
     "whiteout": "Beyaz kutu",
     "signature": "İmza",
     "image": "Resim",
@@ -34,25 +61,56 @@
     "selectHint": "Bir şeye tıklayıp taşı; köşesinden büyüt, Delete ile sil. Sayfadaki yazıyı seçip kopyalayabilirsin.",
     "whiteoutHint": "Sürükleyerek bir alanı beyazla kapat. Alttaki yazı dosyada kalır.",
     "editTextHint": "Sayfadaki bir yazıya tıklayıp değiştir; seçip Delete ile sil. Eski yazı mümkünse dosyadan çıkarılır, olmazsa üstü kapatılır.",
-    "editedHint": "Düzenlenmiş yazı. Delete ile eski haline döner; çift tıklayıp yeniden düzenle."
+    "editedHint": "Düzenlenmiş yazı. Delete ile eski haline döner; çift tıklayıp yeniden düzenle.",
+    "shapes": "Şekiller",
+    "backToSelect": "Seç ve taşı aracına dön",
+    "signatureMenu": "İmza…",
+    "imageMenu": "Resim…"
+  },
+  "shapes": {
+    "rect": "Dikdörtgen",
+    "square": "Kare",
+    "roundRect": "Yuvarlak köşeli dikdörtgen",
+    "ellipse": "Elips",
+    "circle": "Daire",
+    "triangle": "Üçgen",
+    "star": "Yıldız",
+    "line": "Çizgi",
+    "arrow": "Ok",
+    "hint": "Sürükleyerek çiz. Shift basılıyken oran korunur, çizgi 45 derecelik açılara oturur."
   },
   "options": {
     "color": "Renk",
     "width": "Kalınlık",
-    "size": "Boyut"
+    "size": "Boyut",
+    "stroke": "Çizgi",
+    "fill": "Dolgu",
+    "noFill": "Dolgusuz"
   },
   "edit": {
     "undo": "Geri al (Ctrl+Z)",
-    "redo": "Yinele (Ctrl+Y)"
+    "redo": "Yinele (Ctrl+Y)",
+    "undoPlain": "Geri al",
+    "redoPlain": "Yinele",
+    "delete": "Sil",
+    "selectAll": "Tüm sayfaları seç",
+    "find": "Bul",
+    "findMenu": "Bul…",
+    "findNext": "Sonrakini / öncekini bul"
   },
   "view": {
     "zoomIn": "Yakınlaştır",
     "zoomOut": "Uzaklaştır",
-    "fit": "Genişliğe sığdır"
+    "fit": "Genişliğe sığdır",
+    "actualSize": "Gerçek boyut",
+    "fitPage": "Sayfaya sığdır",
+    "goTo": "Sayfaya git",
+    "goToMenu": "Sayfaya git…",
+    "sidebar": "Sayfa listesi",
+    "zoom": "Yakınlaştırma"
   },
   "pages": {
     "count": "{count} sayfa",
-    "of": "Sayfa {n} / {count}",
     "page": "Sayfa {n}",
     "selected": "{count} seçili",
     "blank": "Boş sayfa ekle",
@@ -62,7 +120,8 @@
     "rotateRight": "Sağa döndür",
     "duplicate": "Çoğalt",
     "extract": "Seçilenleri ayrı kaydet",
-    "delete": "Sil"
+    "delete": "Sil",
+    "pageLabel": "Sayfa"
   },
   "empty": {
     "title": "Bir PDF aç ya da buraya bırak",
@@ -91,15 +150,14 @@
     "use": "Kullan"
   },
   "action": {
-    "cancel": "Vazgeç"
+    "cancel": "Vazgeç",
+    "close": "Kapat"
   },
   "confirm": {
-    "replaceTitle": "Kaydedilmemiş değişiklikler var",
-    "replaceBody": "Yeni dosyayı açarsan bu belgedeki değişiklikler kaybolur.",
-    "replaceAction": "Yine de aç",
     "closeTitle": "Kaydetmeden kapatılsın mı?",
-    "closeBody": "Bu belgedeki değişiklikler henüz kaydedilmedi.",
-    "closeAction": "Kaydetmeden kapat"
+    "closeAction": "Kaydetmeden kapat",
+    "closeTabBody": "\"{name}\" içindeki değişiklikler henüz kaydedilmedi.",
+    "closeManyBody": "{count} belgedeki değişiklikler henüz kaydedilmedi."
   },
   "error": {
     "PASSWORD": "Bu PDF parolalı; Catail PDF parolalı dosyaları açamıyor.",
@@ -109,6 +167,23 @@
     "EMPTY": "Kaydedilecek sayfa yok.",
     "WRITE": "Dosya kaydedilemedi. Başka bir programda açık olabilir.",
     "CATAIL_MISSING": "Catail-SS bu bilgisayarda bulunamadı.",
-    "UNKNOWN": "Bir şeyler ters gitti."
+    "UNKNOWN": "Bir şeyler ters gitti.",
+    "PRINT": "Yazdırılamadı."
+  },
+  "help": {
+    "shortcuts": "Klavye kısayolları",
+    "shortcutsMenu": "Klavye kısayolları",
+    "about": "Catail PDF hakkında",
+    "aboutMenu": "Catail PDF hakkında",
+    "aboutBody": "PDF'leri bu bilgisayarda düzenler: sayfaları dizer, birleştirir, döndürür; üstüne yazar, çizer, şekil ekler ve imzalar. Catail Studio'nun uygulamalarından biri.",
+    "website": "Web sitesi"
+  },
+  "search": {
+    "placeholder": "Sayfalarda ara",
+    "looking": "Aranıyor…",
+    "none": "Bulunamadı",
+    "of": "{n} / {count}",
+    "prev": "Önceki (Shift+Enter)",
+    "next": "Sonraki (Enter)"
   }
 }

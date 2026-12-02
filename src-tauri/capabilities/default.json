@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The editor window",
-  "windows": ["main"],
+  "description": "The editor windows: the main one and tabs torn off into their own",
+  "windows": ["main", "doc-*"],
   "permissions": [
     "core:default",
     "core:window:allow-show",

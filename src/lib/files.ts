@@ -74,6 +74,19 @@ export async function openBytes(name: string, path: string | null, bytes: Uint8A
   return { source, pages: boxes.map((_, index) => ({ key: newId("p"), source: id, index, rotation: 0 })) };
 }
 
+/** Takes over a source that came from another window, with its id and boxes as they were. */
+export async function adoptSource(source: Source, bytes: Uint8Array): Promise<void> {
+  if (loaded.has(source.id)) return;
+  if (source.kind === "blank") {
+    loaded.set(source.id, { bytes: new Uint8Array() });
+  } else if (source.kind === "image") {
+    const blob = new Blob([bytes as BlobPart], { type: source.mime });
+    loaded.set(source.id, { bytes, url: URL.createObjectURL(blob), bitmap: await createImageBitmap(blob) });
+  } else {
+    loaded.set(source.id, { bytes, pdf: await pdfjs.getDocument({ data: bytes.slice() }).promise });
+  }
+}
+
 export function blankSource(name: string): { source: Source; page: Page } {
   const id = newId("s");
   loaded.set(id, { bytes: new Uint8Array() });
@@ -172,11 +185,12 @@ export function textRuns(source: Source, index: number): Promise<Run[]> {
   return runs;
 }
 
-/** Keeps a picture for placing on pages; returns its id. */
-export async function addPicture(bytes: Uint8Array, mime: "image/png" | "image/jpeg") {
+/** Keeps a picture for placing on pages; returns its id. A picture from another window keeps
+ * the id it had there. */
+export async function addPicture(bytes: Uint8Array, mime: "image/png" | "image/jpeg", id = newId("i")) {
+  if (pictures.has(id)) return id;
   const blob = new Blob([bytes as BlobPart], { type: mime });
   const bitmap = await createImageBitmap(blob);
-  const id = newId("i");
   pictures.set(id, { bytes, mime, url: URL.createObjectURL(blob), width: bitmap.width, height: bitmap.height });
   bitmap.close();
   return id;

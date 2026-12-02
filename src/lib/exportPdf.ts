@@ -5,10 +5,14 @@ import fontkit from "@pdf-lib/fontkit";
 import {
   BlendMode,
   LineCapStyle,
+  LineJoinStyle,
   PDFDocument,
   StandardFonts,
   degrees,
+  popGraphicsState,
+  pushGraphicsState,
   rgb,
+  setLineJoin,
   type PDFFont,
   type PDFImage,
   type PDFPage,
@@ -16,6 +20,7 @@ import {
 import { TEXT_ASCENT, TEXT_LINE, inkPath } from "./geometry";
 import { turn, type Doc, type FontKind, type Mark, type PageBox, type Source } from "./model";
 import { removeTextIn, type UserRect } from "./pageText";
+import { shapeOutline } from "./shapes";
 
 export type ImageData = { bytes: Uint8Array; mime: "image/png" | "image/jpeg" };
 
@@ -183,16 +188,25 @@ async function drawMark(page: PDFPage, box: PageBox, mark: Mark, tools: Tools) {
         borderLineCap: LineCapStyle.Round,
       });
       return;
-    case "rect":
-      page.drawRectangle({
-        x: X(mark.x),
-        y: Y(mark.y + mark.h),
-        width: mark.w,
-        height: mark.h,
+    case "shape": {
+      // Real vectors, from the same outline the screen draws. The path is in page space with y
+      // down; drawSvgPath flips it from the top-left corner of the crop box.
+      const o = shapeOutline(mark);
+      if (!o.body) return;
+      const at = { x: box.x0, y: box.y0 + box.height };
+      // drawSvgPath has no line join of its own; it inherits this one.
+      page.pushOperators(pushGraphicsState(), setLineJoin(o.join === "round" ? LineJoinStyle.Round : LineJoinStyle.Miter));
+      page.drawSvgPath(o.body, {
+        ...at,
         borderColor: hexColor(mark.color),
         borderWidth: mark.width,
+        borderLineCap: o.cap === "round" ? LineCapStyle.Round : LineCapStyle.Butt,
+        color: o.closed && mark.fill ? hexColor(mark.fill) : undefined,
       });
+      if (o.head) page.drawSvgPath(o.head, { ...at, color: hexColor(mark.color) });
+      page.pushOperators(popGraphicsState());
       return;
+    }
     case "highlight":
       page.drawRectangle({
         x: X(mark.x),

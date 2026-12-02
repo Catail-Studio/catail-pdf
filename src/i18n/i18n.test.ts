@@ -32,6 +32,6 @@ describe("i18n", () => {
   });
 
   it("fills in values", () => {
-    expect(translate("en", "pages.of", { n: 2, count: 5 })).toBe("Page 2 / 5");
+    expect(translate("en", "search.of", { n: 2, count: 5 })).toBe("2 of 5");
   });
 });

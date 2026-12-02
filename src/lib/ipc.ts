@@ -1,6 +1,7 @@
 // Catail PDF's Rust side (src-tauri/src/commands.rs).
 import { invoke } from "@tauri-apps/api/core";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { UnlistenFn } from "@tauri-apps/api/event";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 
 export type Look = { cat: string | null; language: string | null };
 
@@ -16,9 +17,20 @@ export const announce = (cat: string, language: string) => invoke<void>("announc
 export const catailInstalled = () => invoke<boolean>("catail_installed");
 export const sendToCatail = (paths: string[]) => invoke<void>("send_to_catail", { paths });
 
-/** Files from a second launch ("Open with" while the window is open). */
+/** A tab dragged out of this window: it joins the window it was dropped on, or opens in a new
+ * one. */
+export const tearOff = (packed: Uint8Array, alone: boolean) =>
+  invoke<"joined" | "window" | "stay">("tear_off", packed, alone ? { headers: { "x-alone": "1" } } : undefined);
+/** The next tab sent to this window, packed; empty when there is none. */
+export const takeTransfer = async () => new Uint8Array(await invoke<ArrayBuffer>("take_transfer"));
+export const openWebsite = (english: boolean) => invoke<void>("open_website", { english });
+
+/** Files from a second launch ("Open with" while the app is open), sent to the window used last. */
 export const onOpenFiles = (handler: (paths: string[]) => void): Promise<UnlistenFn> =>
-  listen<string[]>("pdf://open", (e) => handler(e.payload));
+  getCurrentWebviewWindow().listen<string[]>("pdf://open", (e) => handler(e.payload));
+/** A tab dropped on this window from another one is waiting (see `takeTransfer`). */
+export const onTransfer = (handler: () => void): Promise<UnlistenFn> =>
+  getCurrentWebviewWindow().listen("pdf://receive", () => handler());
 
 export const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
 export const folderOf = (path: string) => path.replace(/[\\/][^\\/]*$/, "");

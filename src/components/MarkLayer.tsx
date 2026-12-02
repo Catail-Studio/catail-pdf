@@ -3,6 +3,7 @@
 import { TEXT_ASCENT, TEXT_LINE, inkPath } from "../lib/geometry";
 import type { Mark } from "../lib/model";
 import { picture } from "../lib/files";
+import { isLine, shapeBounds, shapeOutline } from "../lib/shapes";
 import { CSS_FAMILY } from "../lib/textRuns";
 
 type Props = {
@@ -36,6 +37,8 @@ export function markBounds(mark: Mark): { x: number; y: number; w: number; h: nu
       const bottom = Math.max(mark.y + mark.h, mark.base + (lines.length - 1) * mark.size * TEXT_LINE + mark.size * 0.25);
       return { x: mark.x, y: mark.y, w: right - mark.x, h: bottom - mark.y };
     }
+    case "shape":
+      return shapeBounds(mark);
     default:
       return { x: mark.x, y: mark.y, w: mark.w, h: mark.h };
   }
@@ -54,18 +57,22 @@ export function MarkShape({ mark }: { mark: Mark }) {
           strokeLinejoin="round"
         />
       );
-    case "rect":
+    case "shape": {
+      const o = shapeOutline(mark);
       return (
-        <rect
-          x={mark.x + mark.width / 2}
-          y={mark.y + mark.width / 2}
-          width={Math.max(0, mark.w - mark.width)}
-          height={Math.max(0, mark.h - mark.width)}
-          fill="none"
-          stroke={mark.color}
-          strokeWidth={mark.width}
-        />
+        <>
+          <path
+            d={o.body}
+            fill={o.closed && mark.fill ? mark.fill : "none"}
+            stroke={mark.color}
+            strokeWidth={mark.width}
+            strokeLinejoin={o.join}
+            strokeLinecap={o.cap}
+          />
+          {o.head && <path d={o.head} fill={mark.color} stroke="none" />}
+        </>
       );
+    }
     case "highlight":
       return <rect x={mark.x} y={mark.y} width={mark.w} height={mark.h} fill={mark.color} opacity={0.4} style={{ mixBlendMode: "multiply" }} />;
     case "whiteout":
@@ -120,7 +127,10 @@ export function MarkLayer({ marks, selected, editing }: Props) {
             {mark.type === "ink" && (
               <path d={inkPath(mark.points)} fill="none" stroke="transparent" strokeWidth={Math.max(10, mark.width + 8)} />
             )}
-            {(mark.type === "rect" || mark.type === "highlight" || mark.type === "whiteout") && (
+            {mark.type === "shape" && isLine(mark.shape) && (
+              <path d={`M ${mark.x} ${mark.y} L ${mark.x + mark.w} ${mark.y + mark.h}`} fill="none" stroke="transparent" strokeWidth={Math.max(10, mark.width + 8)} />
+            )}
+            {((mark.type === "shape" && !isLine(mark.shape)) || mark.type === "highlight" || mark.type === "whiteout") && (
               <rect x={mark.x} y={mark.y} width={mark.w} height={mark.h} fill="transparent" />
             )}
             {(mark.type === "text" || mark.type === "textEdit") && (() => {

@@ -2,6 +2,8 @@
 // what was drawn or written on it. Pages and marks only change through `reduce`, which also keeps
 // the undo history. Nothing here touches pdf.js or pdf-lib, so it is easy to test.
 
+import type { ShapeKind } from "./shapes";
+
 export type Rotation = 0 | 90 | 180 | 270;
 
 /** One page as it is in its source, before any turning: its crop box in PDF points. */
@@ -29,7 +31,9 @@ export type FontKind = "sans" | "serif" | "mono";
 /** Marks live in the page's own space: points, origin top-left of the crop box, not turned. */
 export type Mark =
   | { id: string; type: "ink"; points: [number, number][]; width: number; color: Color }
-  | { id: string; type: "rect"; x: number; y: number; w: number; h: number; width: number; color: Color }
+  /** A shape: a box `x y w h` for closed ones; for lines and arrows the ends (x, y) and
+   * (x + w, y + h). `fill` null leaves it open. */
+  | { id: string; type: "shape"; shape: ShapeKind; x: number; y: number; w: number; h: number; width: number; color: Color; fill: Color | null }
   | { id: string; type: "highlight"; x: number; y: number; w: number; h: number; color: Color }
   | { id: string; type: "whiteout"; x: number; y: number; w: number; h: number }
   | { id: string; type: "text"; x: number; y: number; text: string; size: number; color: Color }
