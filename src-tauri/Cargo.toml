@@ -1,6 +1,6 @@
 [package]
 name = "catail-pdf"
-version = "0.1.0"
+version = "0.1.1"
 description = "Edit PDFs on your own computer"
 authors = ["Umut Uğraşan"]
 license = "MIT"
