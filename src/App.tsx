@@ -19,6 +19,7 @@ import {
   Save,
   Signature,
   Square,
+  TextCursorInput,
   Type,
   Undo2,
   X,
@@ -36,7 +37,7 @@ import { isCatTheme, wearCat } from "./lib/cats";
 import { ExportError, exportPdf } from "./lib/exportPdf";
 import { OpenError, addPicture, blankSource, forget, mimeOf, openBytes, picturesForExport, sourceBytes } from "./lib/files";
 import * as ipc from "./lib/ipc";
-import { editedName, reduce, shownSize, startHistory, type Action, type Doc, type Mark, type Page, type Source } from "./lib/model";
+import { editedName, reduce, shownSize, startHistory, type Action, type Doc, type FontKind, type Mark, type Page, type Source } from "./lib/model";
 import { load, save, type Settings } from "./lib/settings";
 
 const POLL_MS = 3000;
@@ -89,7 +90,8 @@ export function App() {
   const [catail, setCatail] = useState(false);
 
   const pagesRef = useRef<HTMLElement>(null);
-  const font = useRef<Uint8Array | null | undefined>(undefined);
+  /** Windows fonts for saving, read once each. */
+  const fonts = useRef<Partial<Record<FontKind, Uint8Array | null>>>({});
 
   const dirty = doc.pages.length > 0 && doc !== saved;
   // The latest state, for handlers registered once (events, keys, closing).
@@ -326,14 +328,23 @@ export function App() {
       if (!path.toLowerCase().endsWith(".pdf")) path += ".pdf";
       setBusy(true);
       try {
-        if (font.current === undefined) font.current = await ipc.systemFont().catch(() => null);
+        // The serif and monospaced fonts only when edited text is set in them.
+        const kinds = new Set<FontKind>(["sans"]);
+        for (const list of Object.values(state.doc.marks)) for (const m of list) if (m.type === "textEdit") kinds.add(m.font);
+        for (const kind of kinds) {
+          if (fonts.current[kind] !== undefined) continue;
+          fonts.current[kind] = await ipc.systemFont(kind === "sans" ? undefined : kind).catch(() => null);
+        }
+        const report = { covered: 0 };
         const bytes = await exportPdf({
           doc: state.doc,
           sources: state.sources,
           sourceBytes,
           images: picturesForExport(),
-          font: font.current,
+          font: fonts.current.sans ?? null,
+          fonts: { serif: fonts.current.serif ?? null, mono: fonts.current.mono ?? null },
           only,
+          report,
         });
         await ipc.writeFile(path, bytes);
         if (!only) {
@@ -341,7 +352,8 @@ export function App() {
           setName(ipc.fileName(path));
           setFolder(ipc.folderOf(path));
         }
-        notify("ok", t(only ? "save.pagesDone" : "save.done", { name: ipc.fileName(path) }), path);
+        const done = t(only ? "save.pagesDone" : "save.done", { name: ipc.fileName(path) });
+        notify("ok", report.covered > 0 ? `${done} ${t("save.coveredOnly")}` : done, path);
       } catch (e) {
         failed(e instanceof ExportError ? e : "WRITE");
       } finally {
@@ -390,10 +402,10 @@ export function App() {
     const page = m && pageOfMark(m.id);
     if (!m || !page) return;
     let next: Mark | null = null;
-    if (patch.color && (m.type === "ink" || m.type === "rect" || m.type === "text")) next = { ...m, color: patch.color };
+    if (patch.color && (m.type === "ink" || m.type === "rect" || m.type === "text" || m.type === "textEdit")) next = { ...m, color: patch.color };
     if (patch.highlight && m.type === "highlight") next = { ...m, color: patch.highlight };
     if (patch.width && (m.type === "ink" || m.type === "rect")) next = { ...m, width: patch.width };
-    if (patch.textSize && m.type === "text") next = { ...m, size: patch.textSize };
+    if (patch.textSize && (m.type === "text" || m.type === "textEdit")) next = { ...m, size: patch.textSize };
     if (next) dispatch({ type: "updateMark", page, mark: next });
   };
 
@@ -534,12 +546,21 @@ export function App() {
     </button>
   );
 
-  const optionTool: Tool | null = tool === "select" && selectedMark ? (selectedMark.type === "ink" ? "pen" : selectedMark.type === "image" || selectedMark.type === "whiteout" ? null : (selectedMark.type as Tool)) : tool;
+  const optionTool: Tool | null =
+    tool === "select" && selectedMark
+      ? selectedMark.type === "ink"
+        ? "pen"
+        : selectedMark.type === "textEdit"
+          ? "text"
+          : selectedMark.type === "image" || selectedMark.type === "whiteout"
+            ? null
+            : (selectedMark.type as Tool)
+      : tool;
   const shownOptions = {
     color: selectedMark && "color" in selectedMark && selectedMark.type !== "highlight" ? selectedMark.color : options.color,
     highlight: selectedMark?.type === "highlight" ? selectedMark.color : options.highlight,
     width: selectedMark && "width" in selectedMark ? selectedMark.width : options.width,
-    textSize: selectedMark?.type === "text" ? selectedMark.size : options.textSize,
+    textSize: selectedMark?.type === "text" || selectedMark?.type === "textEdit" ? selectedMark.size : options.textSize,
   };
 
   return (
@@ -563,6 +584,7 @@ export function App() {
         <div className="group group--tools" role="toolbar" aria-label={t("tools.label")}>
           {toolButton("select", <MousePointer2 size={17} />, t("tools.select"))}
           {toolButton("text", <Type size={17} />, t("tools.text"))}
+          {toolButton("editText", <TextCursorInput size={17} />, t("tools.editText"))}
           {toolButton("pen", <PenLine size={17} />, t("tools.pen"))}
           {toolButton("highlight", <Highlighter size={17} />, t("tools.highlight"))}
           {toolButton("rect", <Square size={17} />, t("tools.rect"))}
@@ -626,7 +648,8 @@ export function App() {
               <label className="field">
                 <span className="muted">{t("options.size")}</span>
                 <select value={shownOptions.textSize} onChange={(e) => setOption({ textSize: Number(e.target.value) })}>
-                  {TEXT_SIZES.map((s) => (
+                  {/* Edited text keeps its own size, which may not be one of the usual ones. */}
+                  {(TEXT_SIZES.includes(shownOptions.textSize) ? TEXT_SIZES : [...TEXT_SIZES, shownOptions.textSize].sort((a, b) => a - b)).map((s) => (
                     <option key={s} value={s}>
                       {s}
                     </option>
@@ -636,6 +659,8 @@ export function App() {
             )}
             {tool === "select" && !selectedMark && <span className="muted">{t("tools.selectHint")}</span>}
             {tool === "whiteout" && <span className="muted">{t("tools.whiteoutHint")}</span>}
+            {tool === "editText" && <span className="muted">{t("tools.editTextHint")}</span>}
+            {tool === "select" && selectedMark?.type === "textEdit" && <span className="muted">{t("tools.editedHint")}</span>}
           </div>
           <div className="options__view">
             <span className="muted page-of">{t("pages.of", { n: numberOf(current) || 1, count: doc.pages.length })}</span>

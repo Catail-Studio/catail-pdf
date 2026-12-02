@@ -23,6 +23,9 @@ export type Page = {
 
 export type Color = string;
 
+/** The family an edited run of the page's own text is written back in. */
+export type FontKind = "sans" | "serif" | "mono";
+
 /** Marks live in the page's own space: points, origin top-left of the crop box, not turned. */
 export type Mark =
   | { id: string; type: "ink"; points: [number, number][]; width: number; color: Color }
@@ -30,7 +33,29 @@ export type Mark =
   | { id: string; type: "highlight"; x: number; y: number; w: number; h: number; color: Color }
   | { id: string; type: "whiteout"; x: number; y: number; w: number; h: number }
   | { id: string; type: "text"; x: number; y: number; text: string; size: number; color: Color }
-  | { id: string; type: "image"; x: number; y: number; w: number; h: number; image: string };
+  | { id: string; type: "image"; x: number; y: number; w: number; h: number; image: string }
+  /** The page's own text replaced: the box `x y w h` is cleared (in the saved file the glyphs
+   * inside are taken out where possible, and always covered in `background`), then `text` is
+   * written from `textX` on the baseline `base`. Empty `text` just deletes. `original` is what
+   * was there. */
+  | {
+      id: string;
+      type: "textEdit";
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      textX: number;
+      base: number;
+      text: string;
+      original: string;
+      size: number;
+      color: Color;
+      background: Color;
+      font: FontKind;
+    };
+
+export type TextEditMark = Extract<Mark, { type: "textEdit" }>;
 
 export type Doc = {
   pages: Page[];
@@ -55,6 +80,8 @@ export type Action =
   | { type: "delete"; keys: string[] }
   | { type: "duplicate"; keys: string[] }
   | { type: "addMark"; page: string; mark: Mark }
+  /** Several marks in one step, so one undo takes them all back. */
+  | { type: "addMarks"; page: string; marks: Mark[] }
   | { type: "updateMark"; page: string; mark: Mark }
   | { type: "removeMark"; page: string; id: string }
   | { type: "replace"; doc: Doc };
@@ -109,6 +136,9 @@ function apply(doc: Doc, action: Action): Doc {
     }
     case "addMark":
       return { ...doc, marks: { ...doc.marks, [action.page]: [...(doc.marks[action.page] ?? []), action.mark] } };
+    case "addMarks":
+      if (action.marks.length === 0) return doc;
+      return { ...doc, marks: { ...doc.marks, [action.page]: [...(doc.marks[action.page] ?? []), ...action.marks] } };
     case "updateMark":
       return {
         ...doc,

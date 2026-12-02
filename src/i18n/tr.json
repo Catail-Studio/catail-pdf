@@ -23,6 +23,7 @@
     "label": "Araçlar",
     "select": "Seç ve taşı",
     "text": "Yazı",
+    "editText": "Yazıyı düzenle",
     "pen": "Kalem",
     "highlight": "Vurgula",
     "rect": "Kutu",
@@ -30,8 +31,10 @@
     "signature": "İmza",
     "image": "Resim",
     "pictureHint": "Yerleştirmek için sayfada bir yere tıkla.",
-    "selectHint": "Bir şeye tıklayıp taşı; köşesinden büyüt, Delete ile sil.",
-    "whiteoutHint": "Sürükleyerek bir alanı beyazla kapat. Alttaki yazı dosyada kalır."
+    "selectHint": "Bir şeye tıklayıp taşı; köşesinden büyüt, Delete ile sil. Sayfadaki yazıyı seçip kopyalayabilirsin.",
+    "whiteoutHint": "Sürükleyerek bir alanı beyazla kapat. Alttaki yazı dosyada kalır.",
+    "editTextHint": "Sayfadaki bir yazıya tıklayıp değiştir; seçip Delete ile sil. Eski yazı mümkünse dosyadan çıkarılır, olmazsa üstü kapatılır.",
+    "editedHint": "Düzenlenmiş yazı. Delete ile eski haline döner; çift tıklayıp yeniden düzenle."
   },
   "options": {
     "color": "Renk",
@@ -78,7 +81,8 @@
     "pagesDone": "Seçilen sayfalar {name} olarak kaydedildi.",
     "reveal": "Klasörde göster",
     "toCatail": "Catail-SS kuyruğuna ekle",
-    "sent": "Catail-SS kuyruğuna eklendi."
+    "sent": "Catail-SS kuyruğuna eklendi.",
+    "coveredOnly": "Bazı eski yazılar dosyadan çıkarılamadı, yalnızca üstü kapatıldı; metin olarak dosyada kalabilir."
   },
   "signature": {
     "title": "İmzanı çiz",

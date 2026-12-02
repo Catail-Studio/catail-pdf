@@ -858,6 +858,60 @@ html.pressing .thumb {
   touch-action: none;
 }
 
+/* Under the select and edit tools the page's own text takes the pointer; only marks (and the
+   resize handle) stay in front of it. */
+.page__marks.tool--select,
+.page__marks.tool--editText {
+  pointer-events: none;
+}
+.page__marks.tool--select .mark,
+.page__marks.tool--select [data-handle],
+.page__marks.tool--editText .mark--textEdit {
+  pointer-events: auto;
+}
+
+/* The page's own text: invisible letters in the same place, for selecting and copying. */
+.text-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  transform-origin: 0 0;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+.text-layer.is-active {
+  pointer-events: auto;
+  user-select: text;
+  cursor: var(--paw-text);
+}
+.text-layer span {
+  position: absolute;
+  z-index: 1;
+  color: transparent;
+  white-space: pre;
+}
+.text-layer__end {
+  position: absolute;
+  inset: 100% 0 0;
+  user-select: none;
+}
+.text-layer.is-selecting .text-layer__end {
+  top: 0;
+}
+.text-layer ::selection {
+  background: color-mix(in srgb, var(--tint-400) 38%, transparent);
+}
+.text-layer.is-picking span.is-editable {
+  cursor: var(--paw);
+}
+.text-layer.is-picking span.is-editable:hover {
+  outline: 1.5px dashed var(--tint-500);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
 /* Every tool has its own paw. */
 .tool--select {
   cursor: var(--paw-default);
@@ -870,6 +924,9 @@ html.pressing .thumb {
 }
 .tool--text {
   cursor: var(--paw-text);
+}
+.tool--editText .mark--textEdit {
+  cursor: var(--paw);
 }
 .tool--pen,
 .tool--highlight,
@@ -929,6 +986,12 @@ html.pressing .thumb {
   resize: none;
   user-select: text;
   animation: fade-in var(--fast) var(--ease-out) both;
+}
+
+/* Editing the page's own text: on the page's colour, flush with the text it replaces. */
+.text-editor--replace {
+  min-width: 0;
+  outline-offset: 2px;
 }
 
 /* --- Empty window --- */

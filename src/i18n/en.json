@@ -23,6 +23,7 @@
     "label": "Tools",
     "select": "Select and move",
     "text": "Text",
+    "editText": "Edit text",
     "pen": "Pen",
     "highlight": "Highlight",
     "rect": "Box",
@@ -30,8 +31,10 @@
     "signature": "Signature",
     "image": "Picture",
     "pictureHint": "Click somewhere on a page to place it.",
-    "selectHint": "Click something to move it; drag its corner to resize, Delete removes it.",
-    "whiteoutHint": "Drag to cover an area with white. The text underneath stays in the file."
+    "selectHint": "Click something to move it; drag its corner to resize, Delete removes it. You can select and copy the page's text.",
+    "whiteoutHint": "Drag to cover an area with white. The text underneath stays in the file.",
+    "editTextHint": "Click text on the page to change it; select some and press Delete to remove it. The old text is taken out of the file where possible, otherwise covered.",
+    "editedHint": "Edited text. Delete brings back the original; double-click to edit it again."
   },
   "options": {
     "color": "Color",
@@ -78,7 +81,8 @@
     "pagesDone": "Selected pages saved as {name}.",
     "reveal": "Show in folder",
     "toCatail": "Add to Catail-SS queue",
-    "sent": "Added to the Catail-SS queue."
+    "sent": "Added to the Catail-SS queue.",
+    "coveredOnly": "Some old text could not be taken out of the file and was only covered; it may remain in the file as text."
   },
   "signature": {
     "title": "Draw your signature",

@@ -5,6 +5,7 @@ import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import type { ImageData } from "./exportPdf";
 import { A4, imagePageBox, newId, turn, type Page, type PageBox, type Source } from "./model";
+import { runFromItem, type ItemLike, type Run } from "./textRuns";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -14,6 +15,8 @@ type Loaded = {
   /** An object URL for picture sources. */
   url?: string;
   bitmap?: ImageBitmap;
+  /** The text runs of each page, read once. */
+  runs?: Map<number, Promise<Run[]>>;
 };
 
 const loaded = new Map<string, Loaded>();
@@ -138,6 +141,35 @@ export function drawPage(
     ctx.restore();
   }
   return () => undefined;
+}
+
+/** The page's own text as runs in page space; none for pictures and blank pages. */
+export function textRuns(source: Source, index: number): Promise<Run[]> {
+  const l = loaded.get(source.id);
+  const box = source.boxes[index];
+  if (source.kind !== "pdf" || !l?.pdf || !box) return Promise.resolve([]);
+  l.runs ??= new Map();
+  let runs = l.runs.get(index);
+  if (!runs) {
+    const pdf = l.pdf;
+    runs = pdf
+      .getPage(index + 1)
+      .then((page) => page.getTextContent())
+      .then((content) => {
+        const out: Run[] = [];
+        content.items.forEach((item, i) => {
+          if (!("str" in item)) return;
+          const run = runFromItem(i, item as ItemLike, content.styles[item.fontName], box);
+          if (run && (run.str || !run.eol)) out.push(run);
+          // pdf.js ends a line with an empty item of its own; the run before it ends the line.
+          else if (item.hasEOL && out.length > 0) out[out.length - 1] = { ...out[out.length - 1], eol: true };
+        });
+        return out;
+      })
+      .catch(() => []);
+    l.runs.set(index, runs);
+  }
+  return runs;
 }
 
 /** Keeps a picture for placing on pages; returns its id. */

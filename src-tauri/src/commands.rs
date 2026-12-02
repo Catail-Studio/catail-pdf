@@ -87,15 +87,25 @@ fn percent_decode(text: &str) -> Result<String, String> {
     String::from_utf8(out).map_err(|e| e.to_string())
 }
 
-/// Windows' own UI font, so text written on a page can use any letter (ğ, ş, ı…). Embedded
-/// into the PDF as a subset.
+/// The TrueType files tried, in order, for a kind of font.
+fn font_files(kind: Option<&str>) -> &'static [&'static str] {
+    match kind {
+        Some("serif") => &["times.ttf", "georgia.ttf", "segoeui.ttf"],
+        Some("mono") => &["cour.ttf", "consola.ttf", "segoeui.ttf"],
+        _ => &["segoeui.ttf", "arial.ttf", "tahoma.ttf"],
+    }
+}
+
+/// One of Windows' own fonts, so text written on a page can use any letter (ğ, ş, ı…): the UI
+/// font, or a serif or monospaced one for edited text set in those. Embedded into the PDF as a
+/// subset.
 #[tauri::command]
-pub fn system_font() -> Result<Response, String> {
+pub fn system_font(kind: Option<String>) -> Result<Response, String> {
     let fonts = std::env::var_os("WINDIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(r"C:\Windows"))
         .join("Fonts");
-    ["segoeui.ttf", "arial.ttf", "tahoma.ttf"]
+    font_files(kind.as_deref())
         .iter()
         .map(|name| fonts.join(name))
         .find_map(|p| std::fs::read(p).ok())
@@ -174,5 +184,13 @@ mod tests {
         assert_eq!(percent_decode("plain.pdf").unwrap(), "plain.pdf");
         assert!(percent_decode("%ZZ").is_err());
         assert!(percent_decode("ends%2").is_err());
+    }
+
+    #[test]
+    fn picks_font_files_by_kind() {
+        assert_eq!(font_files(None)[0], "segoeui.ttf");
+        assert_eq!(font_files(Some("serif"))[0], "times.ttf");
+        assert_eq!(font_files(Some("mono"))[0], "cour.ttf");
+        assert_eq!(font_files(Some("other"))[0], "segoeui.ttf");
     }
 }

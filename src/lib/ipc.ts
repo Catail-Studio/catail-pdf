@@ -8,7 +8,8 @@ export const takeStartupFiles = () => invoke<string[]>("take_startup_files");
 export const readFile = async (path: string) => new Uint8Array(await invoke<ArrayBuffer>("read_file", { path }));
 export const writeFile = (path: string, bytes: Uint8Array) =>
   invoke<void>("write_file", bytes, { headers: { "x-path": encodeURIComponent(path) } });
-export const systemFont = async () => new Uint8Array(await invoke<ArrayBuffer>("system_font"));
+export const systemFont = async (kind?: "serif" | "mono") =>
+  new Uint8Array(await invoke<ArrayBuffer>("system_font", kind ? { kind } : undefined));
 export const revealInFolder = (path: string) => invoke<void>("reveal_in_folder", { path });
 export const studioLook = () => invoke<Look>("studio_look");
 export const announce = (cat: string, language: string) => invoke<void>("announce", { cat, language });

@@ -1,5 +1,6 @@
 // Writes the edited document as a new PDF with pdf-lib: pages copied from their sources (their
-// text stays text), turned as shown, with the marks drawn on top as real PDF content.
+// text stays text), turned as shown, with the marks drawn on top as real PDF content. Where the
+// page's own text was edited, its glyphs are taken out of the page first (see pageText.ts).
 import fontkit from "@pdf-lib/fontkit";
 import {
   BlendMode,
@@ -13,7 +14,8 @@ import {
   type PDFPage,
 } from "pdf-lib";
 import { TEXT_ASCENT, TEXT_LINE, inkPath } from "./geometry";
-import { turn, type Doc, type Mark, type PageBox, type Source } from "./model";
+import { turn, type Doc, type FontKind, type Mark, type PageBox, type Source } from "./model";
+import { removeTextIn, type UserRect } from "./pageText";
 
 export type ImageData = { bytes: Uint8Array; mime: "image/png" | "image/jpeg" };
 
@@ -26,8 +28,14 @@ export type ExportInput = {
   images: Record<string, ImageData>;
   /** A TrueType font for text (Windows' Segoe UI in the app); Helvetica without one. */
   font: Uint8Array | null;
+  /** Serif and monospaced TrueType fonts for edited text set in those; Times and Courier
+   * without them. */
+  fonts?: Partial<Record<Exclude<FontKind, "sans">, Uint8Array | null>>;
   /** Only these pages, in document order ("save selected pages"). */
   only?: string[];
+  /** Filled in while saving: how many places of edited text could only be covered, because
+   * their glyphs could not be taken out of the page. */
+  report?: { covered: number };
 };
 
 export class ExportError extends Error {
@@ -43,7 +51,7 @@ export function hexColor(hex: string) {
 }
 
 export async function exportPdf(input: ExportInput): Promise<Uint8Array> {
-  const { doc, sources, sourceBytes, images, font: fontBytes, only } = input;
+  const { doc, sources, sourceBytes, images, font: fontBytes, fonts: otherFonts, only, report } = input;
   const keep = only ? new Set(only) : null;
   const pages = doc.pages.filter((p) => !keep || keep.has(p.key));
   if (pages.length === 0) throw new ExportError("EMPTY");
@@ -76,15 +84,23 @@ export async function exportPdf(input: ExportInput): Promise<Uint8Array> {
     return image;
   };
 
-  let font: PDFFont | null = null;
-  const textFont = async () => {
+  const fonts = new Map<FontKind, PDFFont>();
+  const fallback: Record<FontKind, StandardFonts> = {
+    sans: StandardFonts.Helvetica,
+    serif: StandardFonts.TimesRoman,
+    mono: StandardFonts.Courier,
+  };
+  const textFont = async (kind: FontKind = "sans") => {
+    let font = fonts.get(kind);
     if (!font) {
-      if (fontBytes) {
+      const bytes = kind === "sans" ? fontBytes : (otherFonts?.[kind] ?? null);
+      if (bytes) {
         out.registerFontkit(fontkit);
-        font = await out.embedFont(fontBytes, { subset: true });
+        font = await out.embedFont(bytes, { subset: true });
       } else {
-        font = await out.embedFont(StandardFonts.Helvetica);
+        font = await out.embedFont(fallback[kind]);
       }
+      fonts.set(kind, font);
     }
     return font;
   };
@@ -106,16 +122,49 @@ export async function exportPdf(input: ExportInput): Promise<Uint8Array> {
       }
     }
     target.setRotation(degrees(turn(box.rotate + page.rotation)));
-    for (const mark of doc.marks[page.key] ?? []) await drawMark(target, box, mark, { images, embed, textFont });
+    const marks = doc.marks[page.key] ?? [];
+    const edits = marks.filter((m) => m.type === "textEdit");
+    if (edits.length > 0) {
+      let covered = 0;
+      if (source.kind === "pdf") {
+        // Before anything is drawn on the page, while its content is still its own.
+        const rects: UserRect[] = edits.map((m) => ({
+          x0: box.x0 + m.x,
+          y0: box.y0 + box.height - (m.y + m.h),
+          x1: box.x0 + m.x + m.w,
+          y1: box.y0 + box.height - m.y,
+        }));
+        try {
+          covered = removeTextIn(target, rects).left;
+        } catch {
+          covered = edits.length;
+        }
+      }
+      if (report) report.covered += covered;
+    }
+    for (const mark of marks) await drawMark(target, box, mark, { images, embed, textFont });
   }
 
   return out.save();
 }
 
+/** The text with letters the font has no glyph for (only the standard fonts used when Windows'
+ * fonts can't be read lack any) as "?", instead of failing the whole save. */
+const charSets = new WeakMap<PDFFont, Set<number>>();
+function writable(font: PDFFont, text: string): string {
+  let set = charSets.get(font);
+  if (!set) {
+    set = new Set(font.getCharacterSet());
+    charSets.set(font, set);
+  }
+  const known = set;
+  return Array.from(text, (c) => (known.has(c.codePointAt(0) ?? 0) ? c : "?")).join("");
+}
+
 type Tools = {
   images: Record<string, ImageData>;
   embed: (key: string, data: ImageData) => Promise<PDFImage>;
-  textFont: () => Promise<PDFFont>;
+  textFont: (kind?: FontKind) => Promise<PDFFont>;
 };
 
 async function drawMark(page: PDFPage, box: PageBox, mark: Mark, tools: Tools) {
@@ -164,9 +213,27 @@ async function drawMark(page: PDFPage, box: PageBox, mark: Mark, tools: Tools) {
       const lines = mark.text.split(/\r?\n/);
       lines.forEach((line, i) => {
         if (!line) return;
-        page.drawText(line, {
+        page.drawText(writable(font, line), {
           x: X(mark.x),
           y: Y(mark.y + mark.size * TEXT_ASCENT + i * mark.size * TEXT_LINE),
+          size: mark.size,
+          font,
+          color: hexColor(mark.color),
+        });
+      });
+      return;
+    }
+    case "textEdit": {
+      // Always covered as well: the screen shows the cover, and what could not be taken out
+      // (a scanned page, a form) stays hidden.
+      page.drawRectangle({ x: X(mark.x), y: Y(mark.y + mark.h), width: mark.w, height: mark.h, color: hexColor(mark.background) });
+      if (!mark.text.trim()) return;
+      const font = await tools.textFont(mark.font);
+      mark.text.split(/\r?\n/).forEach((line, i) => {
+        if (!line) return;
+        page.drawText(writable(font, line), {
+          x: X(mark.textX),
+          y: Y(mark.base + i * mark.size * TEXT_LINE),
           size: mark.size,
           font,
           color: hexColor(mark.color),

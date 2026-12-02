@@ -3,6 +3,7 @@
 import { TEXT_ASCENT, TEXT_LINE, inkPath } from "../lib/geometry";
 import type { Mark } from "../lib/model";
 import { picture } from "../lib/files";
+import { CSS_FAMILY } from "../lib/textRuns";
 
 type Props = {
   marks: Mark[];
@@ -26,6 +27,14 @@ export function markBounds(mark: Mark): { x: number; y: number; w: number; h: nu
       const longest = Math.max(1, ...lines.map((l) => l.length));
       // Rough, for the selection outline only.
       return { x: mark.x, y: mark.y, w: longest * mark.size * 0.55, h: lines.length * mark.size * TEXT_LINE };
+    }
+    case "textEdit": {
+      // The cleared box, or the new text where it runs further.
+      const lines = mark.text.split("\n");
+      const longest = Math.max(0, ...lines.map((l) => l.length));
+      const right = Math.max(mark.x + mark.w, mark.textX + longest * mark.size * 0.55);
+      const bottom = Math.max(mark.y + mark.h, mark.base + (lines.length - 1) * mark.size * TEXT_LINE + mark.size * 0.25);
+      return { x: mark.x, y: mark.y, w: right - mark.x, h: bottom - mark.y };
     }
     default:
       return { x: mark.x, y: mark.y, w: mark.w, h: mark.h };
@@ -78,6 +87,21 @@ export function MarkShape({ mark }: { mark: Mark }) {
           ))}
         </text>
       );
+    case "textEdit":
+      return (
+        <>
+          <rect x={mark.x} y={mark.y} width={mark.w} height={mark.h} fill={mark.background} />
+          {mark.text && (
+            <text x={mark.textX} y={mark.base} fill={mark.color} fontSize={mark.size} fontFamily={CSS_FAMILY[mark.font]} style={{ whiteSpace: "pre" }}>
+              {mark.text.split("\n").map((line, i) => (
+                <tspan key={i} x={mark.textX} dy={i === 0 ? 0 : mark.size * TEXT_LINE}>
+                  {line || " "}
+                </tspan>
+              ))}
+            </text>
+          )}
+        </>
+      );
     case "image": {
       const p = picture(mark.image);
       return p ? <image href={p.url} x={mark.x} y={mark.y} width={mark.w} height={mark.h} preserveAspectRatio="none" /> : null;
@@ -96,10 +120,10 @@ export function MarkLayer({ marks, selected, editing }: Props) {
             {mark.type === "ink" && (
               <path d={inkPath(mark.points)} fill="none" stroke="transparent" strokeWidth={Math.max(10, mark.width + 8)} />
             )}
-            {mark.type !== "ink" && mark.type !== "text" && mark.type !== "image" && (
+            {(mark.type === "rect" || mark.type === "highlight" || mark.type === "whiteout") && (
               <rect x={mark.x} y={mark.y} width={mark.w} height={mark.h} fill="transparent" />
             )}
-            {mark.type === "text" && (() => {
+            {(mark.type === "text" || mark.type === "textEdit") && (() => {
               const b = markBounds(mark);
               return <rect x={b.x} y={b.y} width={b.w} height={b.h} fill="transparent" />;
             })()}

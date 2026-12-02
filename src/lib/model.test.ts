@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inkPath, svgTransform, thin, toPage, toShown } from "./geometry";
+import { cssTransform, inkPath, shownRect, svgTransform, thin, toPage, toShown } from "./geometry";
 import {
   editedName,
   imagePageBox,
@@ -11,12 +11,29 @@ import {
   type Mark,
   type Page,
   type Rotation,
+  type TextEditMark,
 } from "./model";
 
 const page = (key: string): Page => ({ key, source: "s", index: 0, rotation: 0 });
 const keys = (pages: Page[]) => pages.map((p) => p.key);
 const doc = (...k: string[]): Doc => ({ pages: k.map(page), marks: {} });
 const ink: Mark = { id: "m1", type: "ink", points: [[1, 2]], width: 2, color: "#000000" };
+const edit = (id: string, text: string): TextEditMark => ({
+  id,
+  type: "textEdit",
+  x: 10,
+  y: 20,
+  w: 80,
+  h: 14,
+  textX: 11,
+  base: 31,
+  text,
+  original: "Hello",
+  size: 12,
+  color: "#111111",
+  background: "#fafafa",
+  font: "serif",
+});
 
 describe("pages", () => {
   it("moves a selection to a new place, keeping its order", () => {
@@ -66,6 +83,34 @@ describe("history", () => {
     expect(h.future).toEqual([]);
   });
 
+  it("adds several marks in one step, taken back by one undo", () => {
+    let h = startHistory(doc("a"));
+    h = reduce(h, { type: "addMark", page: "a", mark: ink });
+    h = reduce(h, { type: "addMarks", page: "a", marks: [edit("e1", ""), edit("e2", "")] });
+    expect(h.present.marks.a.map((m) => m.id)).toEqual(["m1", "e1", "e2"]);
+    expect(h.past).toHaveLength(2);
+    h = reduce(h, { type: "undo" });
+    expect(h.present.marks.a).toEqual([ink]);
+    h = reduce(h, { type: "redo" });
+    expect(h.present.marks.a).toHaveLength(3);
+    // Nothing to add is no step at all.
+    expect(reduce(h, { type: "addMarks", page: "a", marks: [] })).toBe(h);
+  });
+
+  it("edits the page's own text like any other mark", () => {
+    let h = startHistory(doc("a"));
+    h = reduce(h, { type: "addMark", page: "a", mark: edit("e1", "Hi") });
+    h = reduce(h, { type: "updateMark", page: "a", mark: edit("e1", "Hey") });
+    expect((h.present.marks.a[0] as TextEditMark).text).toBe("Hey");
+    h = reduce(h, { type: "undo" });
+    expect((h.present.marks.a[0] as TextEditMark).text).toBe("Hi");
+    // Duplicated pages carry their edits along, with ids of their own.
+    h = reduce(h, { type: "duplicate", keys: ["a"] });
+    const copy = h.present.pages[1].key;
+    expect(h.present.marks[copy][0]).toMatchObject({ type: "textEdit", text: "Hi" });
+    expect(h.present.marks[copy][0].id).not.toBe("e1");
+  });
+
   it("keeps at most 100 steps", () => {
     let h = startHistory(doc("a"));
     for (let i = 0; i < 130; i++) h = reduce(h, { type: "rotate", keys: ["a"], by: 90 });
@@ -88,6 +133,22 @@ describe("geometry", () => {
   it("gives SVG the same turn", () => {
     expect(svgTransform(size, 0)).toBe("");
     expect(svgTransform(size, 90)).toBe("matrix(0 1 -1 0 100 0)");
+  });
+
+  it("gives CSS the same turn, in screen pixels", () => {
+    expect(cssTransform(size, 0, 2)).toBe("none");
+    expect(cssTransform(size, 90, 2)).toBe("matrix(0, 1, -1, 0, 200, 0)");
+    expect(cssTransform(size, 180, 2)).toBe("matrix(-1, 0, 0, -1, 400, 200)");
+    expect(cssTransform(size, 270, 2)).toBe("matrix(0, -1, 1, 0, 0, 400)");
+  });
+
+  it("turns rectangles into rectangles", () => {
+    const r = { x: 10, y: 20, w: 30, h: 5 };
+    expect(shownRect(r, size, 0)).toEqual(r);
+    // A quarter turn clockwise: page x runs down, page y runs right to left.
+    expect(shownRect(r, size, 90)).toEqual({ x: 75, y: 10, w: 5, h: 30 });
+    expect(shownRect(r, size, 180)).toEqual({ x: 160, y: 75, w: 30, h: 5 });
+    expect(shownRect(r, size, 270)).toEqual({ x: 20, y: 160, w: 5, h: 30 });
   });
 
   it("swaps width and height on the side", () => {

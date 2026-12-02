@@ -1,7 +1,7 @@
-import { PDFDocument, degrees } from "pdf-lib";
+import { PDFArray, PDFDocument, PDFName, PDFRawStream, StandardFonts, decodePDFRawStream, degrees, type PDFPage } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { ExportError, exportPdf, hexColor } from "./exportPdf";
-import { A4, type Doc, type Source } from "./model";
+import { A4, type Doc, type Source, type TextEditMark } from "./model";
 
 // A 1x1 red PNG.
 const PNG = Uint8Array.from(
@@ -28,6 +28,43 @@ async function setup() {
   };
   const sourceBytes = (id: string) => (id === "s" ? bytes : PNG);
   return { sources, sourceBytes };
+}
+
+/** One page with "Hello world" in Helvetica 20, baseline 100 below the top. */
+async function lettered() {
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  pdf.addPage([400, 400]).drawText("Hello world", { x: 50, y: 300, size: 20, font });
+  const bytes = await pdf.save();
+  const sources: Record<string, Source> = { s: { id: "s", kind: "pdf", name: "a.pdf", path: null, boxes: [box(400, 400)] } };
+  return { sources, sourceBytes: () => bytes };
+}
+
+const edit = (patch: Partial<TextEditMark>): TextEditMark => ({
+  id: "e",
+  type: "textEdit",
+  x: 99,
+  y: 82,
+  w: 50,
+  h: 26,
+  textX: 101.12,
+  base: 100,
+  text: "",
+  original: "world",
+  size: 20,
+  color: "#336699",
+  background: "#f0f0d0",
+  font: "sans",
+  ...patch,
+});
+
+/** A page's content streams, decoded and joined. */
+function pageContent(page: PDFPage): string {
+  const contents = page.node.Contents();
+  const streams = contents instanceof PDFArray ? Array.from({ length: contents.size() }, (_, i) => contents.lookup(i)) : [contents];
+  return streams
+    .map((s) => (s instanceof PDFRawStream ? new TextDecoder("latin1").decode(decodePDFRawStream(s).decode()) : ""))
+    .join("\n");
 }
 
 describe("exportPdf", () => {
@@ -100,6 +137,45 @@ describe("exportPdf", () => {
     await expect(
       exportPdf({ doc, sources, sourceBytes: () => new TextEncoder().encode("not a pdf"), images: {}, font: null }),
     ).rejects.toMatchObject({ code: "BROKEN" });
+  });
+
+  it("replaces the page's own text: takes it out, covers its place and writes the new text", async () => {
+    const { sources, sourceBytes } = await lettered();
+    const doc: Doc = {
+      pages: [{ key: "a", source: "s", index: 0, rotation: 0 }],
+      // "world" of "Hello world" (Helvetica 20 at x 50, baseline 100 from the top), now "there".
+      marks: { a: [edit({ text: "there" })] },
+    };
+    const report = { covered: 0 };
+    const out = await exportPdf({ doc, sources, sourceBytes, images: {}, font: null, report });
+    expect(report.covered).toBe(0);
+    const page = (await PDFDocument.load(out)).getPage(0);
+    const content = pageContent(page);
+    // The original word is gone; the rest of its line stays where it was.
+    expect(content.toLowerCase()).not.toContain("776f726c64");
+    expect(content).toMatch(/\[<48656c6c6f20> -2389\] TJ/i);
+    // The cover, in the page's colour, over the word's box (PDF space: y from the bottom)...
+    const cover = content.search(/0\.94\d* 0\.94\d* 0\.81\d* rg\s[^]*?1 0 0 1 99 292 cm\s[^]*?50 26 l\s[^]*?\nf\n/);
+    expect(cover).toBeGreaterThan(content.indexOf("TJ"));
+    // ...then the new word in the run's colour, on the run's baseline.
+    const word = content.search(/0\.2 0\.4 0\.6 rg\s[^]*?1 0 0 1 101\.12 300 Tm\s+<7468657265> Tj/);
+    expect(word).toBeGreaterThan(cover);
+  });
+
+  it("only covers when the page's text can't be taken out, and says so", async () => {
+    // Text in a font the page doesn't describe: its glyphs can't be placed.
+    const pdf = await PDFDocument.create();
+    const blank = pdf.addPage([400, 400]);
+    blank.node.set(PDFName.of("Contents"), pdf.context.register(pdf.context.flateStream("BT /Fx 20 Tf 50 300 Td (Hello world) Tj ET")));
+    const bytes = await pdf.save();
+    const sources: Record<string, Source> = { s: { id: "s", kind: "pdf", name: "a.pdf", path: null, boxes: [box(400, 400)] } };
+    const doc: Doc = { pages: [{ key: "a", source: "s", index: 0, rotation: 0 }], marks: { a: [edit({})] } };
+    const report = { covered: 0 };
+    const out = await exportPdf({ doc, sources, sourceBytes: () => bytes, images: {}, font: null, report });
+    expect(report.covered).toBe(1);
+    const content = pageContent((await PDFDocument.load(out)).getPage(0));
+    expect(content).toContain("(Hello world) Tj");
+    expect(content).toMatch(/1 0 0 1 99 292 cm\s[^]*?50 26 l\s[^]*?\nf\n/);
   });
 
   it("reads colors", () => {

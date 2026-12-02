@@ -49,6 +49,30 @@ export function svgTransform(size: Size, rotation: Rotation): string {
   }
 }
 
+/** The CSS transform (origin top-left) that turns a layer laid out in page space at `scale`
+ * CSS pixels per point into shown space, like `svgTransform` does for the marks. */
+export function cssTransform(size: Size, rotation: Rotation, scale: number): string {
+  const { width: w, height: h } = size;
+  switch (rotation) {
+    case 90:
+      return `matrix(0, 1, -1, 0, ${h * scale}, 0)`;
+    case 180:
+      return `matrix(-1, 0, 0, -1, ${w * scale}, ${h * scale})`;
+    case 270:
+      return `matrix(0, -1, 1, 0, 0, ${w * scale})`;
+    default:
+      return "none";
+  }
+}
+
+/** A page-space rectangle as shown (before scaling): still a rectangle, since pages only turn by
+ * quarter turns. */
+export function shownRect(r: { x: number; y: number; w: number; h: number }, size: Size, rotation: Rotation) {
+  const [ax, ay] = toShown(r.x, r.y, size, rotation);
+  const [bx, by] = toShown(r.x + r.w, r.y + r.h, size, rotation);
+  return rectFrom([ax, ay], [bx, by]);
+}
+
 /** A rectangle from two corners, in any order. */
 export function rectFrom(a: [number, number], b: [number, number]) {
   return { x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), w: Math.abs(a[0] - b[0]), h: Math.abs(a[1] - b[1]) };
